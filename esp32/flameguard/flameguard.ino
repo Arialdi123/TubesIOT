@@ -3,11 +3,11 @@
 #include <ArduinoJson.h>
 
 // ====== SESUAIKAN KONFIGURASI INI ======
-const char* WIFI_SSID = "OPPO A54S";
-const char* WIFI_PASSWORD = "1231231234";
+const char* WIFI_SSID = "ANDARA";
+const char* WIFI_PASSWORD = "hondavario150cc";
 
 // Ganti dengan IPv4 komputer yang menjalankan Node.js, contoh: 192.168.1.10
-const char* SERVER_IP = "192.168.116.194";
+const char* SERVER_IP = " 10.156.8.201";
 const int SERVER_PORT = 3000;
 int thresholdValue = 2000;
 String alarmMode = "AUTO";

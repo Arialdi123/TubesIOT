@@ -71,32 +71,32 @@
   }
 
   function buildRoom() {
-    // Floor (Warm Oak / Cream)
+    // Floor (Clean Light Slate)
     const floorGeo = new THREE.BoxGeometry(8.4, 0.16, 6.8);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xdccab2,
-      roughness: 0.78,
-      metalness: 0.08
+      color: 0xe2e8f0,
+      roughness: 0.82,
+      metalness: 0.05
     });
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.position.set(0, -0.08, 0);
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(8.2, 16, 0x9c6f4e, 0xc9b49a);
+    const grid = new THREE.GridHelper(8.2, 16, 0x94a3b8, 0xcbd5e1);
     grid.position.y = 0.005;
     scene.add(grid);
 
-    // Walls (Warm Cream & Chocolate Trim)
+    // Walls (Crisp Off-White & Slate Trim)
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0xf4eadb,
-      roughness: 0.85,
-      metalness: 0.04
+      color: 0xf8fafc,
+      roughness: 0.88,
+      metalness: 0.02
     });
     const trimMat = new THREE.MeshStandardMaterial({
-      color: 0x5c3a26,
-      roughness: 0.6,
-      metalness: 0.15
+      color: 0x94a3b8,
+      roughness: 0.65,
+      metalness: 0.1
     });
 
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(8.4, 3.8, 0.18), wallMat);
@@ -129,20 +129,20 @@
     const winGlass = new THREE.Mesh(
       new THREE.BoxGeometry(0.04, 1.32, 2.0),
       new THREE.MeshStandardMaterial({
-        color: 0x26758a,
-        emissive: 0x103b4a,
-        emissiveIntensity: 0.85,
-        roughness: 0.2,
-        metalness: 0.4
+        color: 0x628594,
+        emissive: 0x263f4a,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.35
       })
     );
     winGlass.position.set(-3.98, 2.15, 0.5);
     scene.add(winGlass);
 
-    // Workstation Desk (Warm Walnut Brown)
+    // Workstation Desk (Clean Slate)
     const deskTop = new THREE.Mesh(
       new THREE.BoxGeometry(2.3, 0.1, 1.15),
-      new THREE.MeshStandardMaterial({ color: 0x73492f, roughness: 0.55, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.15 })
     );
     deskTop.position.set(-2.35, 0.92, -2.35);
     deskTop.castShadow = true;
@@ -177,19 +177,19 @@
     scene.add(monBody);
 
     monitorScreenMat = new THREE.MeshStandardMaterial({
-      color: 0x35d0cc,
-      emissive: 0x1a7f85,
-      emissiveIntensity: 0.9,
-      roughness: 0.2
+      color: 0x52a878,
+      emissive: 0x286342,
+      emissiveIntensity: 0.7,
+      roughness: 0.22
     });
     const monScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.58), monitorScreenMat);
     monScreen.position.set(-2.35, 1.48, -2.488);
     scene.add(monScreen);
 
-    // Server / Control Cabinet (Dark Chocolate Brown)
+    // Server / Control Cabinet (Clean Slate)
     const rack = new THREE.Mesh(
       new THREE.BoxGeometry(1.1, 2.35, 0.95),
-      new THREE.MeshStandardMaterial({ color: 0x452b1d, roughness: 0.5, metalness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.25 })
     );
     rack.position.set(3.25, 1.18, -2.55);
     rack.castShadow = true;
@@ -201,9 +201,9 @@
       const strip = new THREE.Mesh(
         new THREE.BoxGeometry(0.75, 0.06, 0.03),
         new THREE.MeshStandardMaterial({
-          color: 0xe2a46d,
-          emissive: 0xb86b35,
-          emissiveIntensity: 0.7
+          color: 0x60a5fa,
+          emissive: 0x2563eb,
+          emissiveIntensity: 0.55
         })
       );
       strip.position.set(3.25, 0.55 + i * 0.45, -2.07);
@@ -213,7 +213,7 @@
     // Hazard / Test Zone Pedestal in Center-Right
     const padOuter = new THREE.Mesh(
       new THREE.CylinderGeometry(1.05, 1.12, 0.08, 32),
-      new THREE.MeshStandardMaterial({ color: 0x5c3a26, roughness: 0.5, metalness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.25 })
     );
     padOuter.position.set(1.1, 0.04, 0.55);
     padOuter.receiveShadow = true;
@@ -221,7 +221,7 @@
 
     const padRing = new THREE.Mesh(
       new THREE.RingGeometry(0.78, 0.92, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff9b62, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
     );
     padRing.rotation.x = -Math.PI / 2;
     padRing.position.set(1.1, 0.085, 0.55);
@@ -285,12 +285,12 @@
 
     const coneGeo = new THREE.ConeGeometry(1.15, length, 24, 1, true);
     coneGeo.translate(0, -length / 2, 0);
-    coneGeo.rotateX(Math.PI / 2);
+    coneGeo.rotateX(-Math.PI / 2);
 
     sensorConeMat = new THREE.MeshBasicMaterial({
-      color: 0x35d0cc,
+      color: 0x2563eb,
       transparent: true,
-      opacity: 0.09,
+      opacity: 0.08,
       side: THREE.DoubleSide,
       depthWrite: false
     });
@@ -400,17 +400,17 @@
   }
 
   function setupLighting() {
-    ambientLight = new THREE.AmbientLight(0x7ab4c9, 0.65);
+    ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xd9f4ff, 0.85);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
     keyLight.position.set(5, 8, 6);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x35d0cc, 0.6, 14);
+    const rimLight = new THREE.PointLight(0xe2e8f0, 0.45, 14);
     rimLight.position.set(-3.5, 2.8, 2.5);
     scene.add(rimLight);
   }
@@ -525,13 +525,13 @@
     // Update Sensor Cone & Monitor Screen
     if (sensorConeMat) {
       if (simState.fireDetected) {
-        sensorConeMat.color.setHex(0xd93829);
-        sensorConeMat.opacity = 0.18 + Math.sin(t * 8) * 0.05;
+        sensorConeMat.color.setHex(0xdc2626);
+        sensorConeMat.opacity = 0.16 + Math.sin(t * 8) * 0.04;
       } else if (simState.online) {
-        sensorConeMat.color.setHex(0xb86b35);
-        sensorConeMat.opacity = 0.11;
+        sensorConeMat.color.setHex(0x2563eb);
+        sensorConeMat.opacity = 0.09;
       } else {
-        sensorConeMat.color.setHex(0x8c7361);
+        sensorConeMat.color.setHex(0x94a3b8);
         sensorConeMat.opacity = 0.05;
       }
     }
@@ -584,8 +584,8 @@
 
     try {
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xeadfcd);
-      scene.fog = new THREE.FogExp2(0xeadfcd, 0.025);
+      scene.background = new THREE.Color(0xf1f5f9);
+      scene.fog = new THREE.FogExp2(0xf1f5f9, 0.02);
 
       const width = container.clientWidth || 640;
       const height = container.clientHeight || 400;

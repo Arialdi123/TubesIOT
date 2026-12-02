@@ -20,6 +20,136 @@ let simValue = 3550;
 let simTimer = null;
 let lastSimSend = 0;
 
+// Alarm audio state (Web Audio API)
+let audioCtx = null;
+let soundMuted = false;
+let alarmBeepTimer = null;
+let currentLedOn = false;
+
+// ==========================================
+// UI FEEDBACK & HELPERS
+// ==========================================
+
+function showToast(message, type = "info") {
+  const container = $("toast-container");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => toast.classList.add("show"));
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 220);
+  }, 2800);
+}
+
+function updateSimulationLabels(logic) {
+  const low = $("sim-range-low");
+  const high = $("sim-range-high");
+  if (!low || !high) return;
+
+  if (logic === "ABOVE") {
+    low.textContent = "0 (Aman)";
+    high.textContent = "4095 (Api Dekat)";
+  } else {
+    low.textContent = "0 (Api Dekat)";
+    high.textContent = "4095 (Aman)";
+  }
+}
+
+function setMobileDrawer(open) {
+  const sidebar = $("sidebar");
+  const backdrop = $("sidebar-backdrop");
+  if (!sidebar || !backdrop) return;
+  sidebar.classList.toggle("open", open);
+  backdrop.classList.toggle("visible", open);
+}
+
+// ==========================================
+// ALARM SOUND (WEB AUDIO API)
+// ==========================================
+
+function ensureAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return null;
+
+  if (!audioCtx) {
+    audioCtx = new AudioContextClass();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone(ctx, freq, startOffset, duration) {
+  const start = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, start);
+
+  gain.gain.setValueAtTime(0.001, start);
+  gain.gain.exponentialRampToValueAtTime(0.14, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(start);
+  osc.stop(start + duration + 0.01);
+}
+
+function playAlarmPulse() {
+  const ctx = ensureAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+
+  playTone(ctx, 880, 0, 0.13);
+  playTone(ctx, 660, 0.16, 0.16);
+}
+
+function updateSoundUi() {
+  const statusEl = $("sound-status");
+  const btnEl = $("btn-sound-toggle");
+
+  if (statusEl) {
+    if (soundMuted) {
+      statusEl.textContent = "Suara Alarm: Dimute";
+    } else if (currentLedOn && audioCtx && audioCtx.state !== "running") {
+      statusEl.textContent = "Suara Alarm: Klik halaman untuk aktifkan";
+    } else {
+      statusEl.textContent = "Suara Alarm: Aktif";
+    }
+  }
+
+  if (btnEl) {
+    btnEl.textContent = soundMuted ? "Aktifkan Suara" : "Mute Suara";
+  }
+}
+
+function syncAlarmSound(ledOn) {
+  const nextLedOn = Boolean(ledOn);
+  const wasOff = !currentLedOn;
+  currentLedOn = nextLedOn;
+
+  if (currentLedOn && !soundMuted) {
+    if (!alarmBeepTimer) {
+      if (wasOff) playAlarmPulse();
+      alarmBeepTimer = setInterval(playAlarmPulse, 800);
+    }
+  } else if (alarmBeepTimer) {
+    clearInterval(alarmBeepTimer);
+    alarmBeepTimer = null;
+  }
+
+  updateSoundUi();
+}
+
 // ==========================================
 // INITIALIZE CHART
 // ==========================================
@@ -38,18 +168,18 @@ function initChart() {
         {
           label: "Sensor Value (ADC)",
           data: [],
-          borderColor: "#8c4a20",
-          backgroundColor: "rgba(184, 107, 53, 0.14)",
+          borderColor: "#2563eb",
+          backgroundColor: "rgba(37, 99, 235, 0.08)",
           borderWidth: 2,
           fill: true,
-          tension: 0.38,
+          tension: 0.35,
           pointRadius: 0,
           pointHoverRadius: 4
         },
         {
           label: "Threshold",
           data: [],
-          borderColor: "rgba(201, 66, 52, 0.85)",
+          borderColor: "rgba(220, 38, 38, 0.8)",
           borderWidth: 1.5,
           borderDash: [6, 5],
           fill: false,
@@ -66,9 +196,9 @@ function initChart() {
         legend: {
           display: true,
           labels: {
-            color: "#6c503f",
+            color: "#475569",
             boxWidth: 12,
-            font: { size: 11 }
+            font: { size: 12 }
           }
         }
       },
@@ -76,15 +206,15 @@ function initChart() {
         x: {
           grid: { display: false },
           ticks: {
-            color: "#7d604e",
+            color: "#64748b",
             maxTicksLimit: 7
           }
         },
         y: {
           min: 0,
           max: 4095,
-          grid: { color: "rgba(104, 70, 48, 0.09)" },
-          ticks: { color: "#7d604e" }
+          grid: { color: "rgba(15, 23, 42, 0.06)" },
+          ticks: { color: "#64748b" }
         }
       }
     }
@@ -98,8 +228,6 @@ function initChart() {
 function setConnection(online, source) {
   const connectionText = $("connection-text");
   const connectionDot = $("connection-dot");
-  const sideStatus = $("side-device-status");
-  const sideDot = $("side-device-dot");
   const deviceStatus = $("device-status");
   const sourceLabel = $("device-source-label");
 
@@ -115,18 +243,6 @@ function setConnection(online, source) {
 
   if (connectionDot) {
     connectionDot.classList.toggle("offline", !online);
-  }
-
-  if (sideDot) {
-    sideDot.classList.toggle("offline", !online);
-  }
-
-  if (sideStatus) {
-    sideStatus.textContent = !online
-      ? "Waiting for device"
-      : isSim
-        ? "3D Simulation active"
-        : "Connected to server";
   }
 
   if (deviceStatus) {
@@ -270,6 +386,7 @@ function renderState(data) {
   document.querySelectorAll(".logic-button").forEach((button) => {
     button.classList.toggle("selected", button.dataset.logic === selectedLogic);
   });
+  updateSimulationLabels(selectedLogic);
 
   const ledOn = Boolean(data.ledOn);
   if ($("led-state")) {
@@ -278,6 +395,7 @@ function renderState(data) {
   if ($("led-visual")) {
     $("led-visual").classList.toggle("led-on", ledOn);
   }
+  syncAlarmSound(ledOn);
 
   if ($("mode-note")) {
     $("mode-note").textContent =
@@ -386,10 +504,15 @@ function setSimulatedAdc(val) {
 async function resetServerTelemetry() {
   setSimulationMode(false);
   try {
-    await fetch(`${API}/api/reset`, { method: "POST" });
+    const response = await fetch(`${API}/api/reset`, { method: "POST" });
+    if (!response.ok) {
+      throw new Error(`Reset gagal: ${response.status}`);
+    }
     await fetchState();
+    showToast("Telemetry server berhasil direset.", "success");
   } catch (error) {
     console.error("RESET ERROR:", error);
+    showToast("Gagal mereset telemetry server.", "error");
   }
 }
 
@@ -403,7 +526,7 @@ async function saveThreshold() {
 
   const threshold = Number(slider.value);
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 4095) {
-    alert("Threshold harus berada antara 0-4095");
+    showToast("Threshold harus berada antara 0-4095.", "error");
     return;
   }
 
@@ -436,12 +559,14 @@ async function saveThreshold() {
       $("threshold-big").textContent = result.threshold;
     }
 
+    showToast(`Threshold diperbarui ke ${result.threshold}.`, "success");
     await fetchState();
   } catch (error) {
     console.error("THRESHOLD ERROR:", error);
     if ($("threshold-feedback")) {
       $("threshold-feedback").textContent = "Gagal menyimpan threshold";
     }
+    showToast("Gagal menyimpan threshold ke server.", "error");
   }
 }
 
@@ -453,18 +578,22 @@ async function setDetectLogic(logic) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ detectLogic: logic })
     });
-    if (response.ok) {
-      selectedLogic = logic;
-      await fetchState();
+    if (!response.ok) {
+      throw new Error(`Gagal mengubah logika: ${response.status}`);
     }
+    selectedLogic = logic;
+    updateSimulationLabels(logic);
+    await fetchState();
+    showToast(`Logika deteksi diubah ke ${logic}.`, "success");
   } catch (error) {
     console.error("LOGIC ERROR:", error);
+    showToast("Gagal mengubah logika deteksi.", "error");
   }
 }
 
 async function calibrateSafeBaseline() {
   if (lastSensorValue === null) {
-    alert("Belum ada data sensor untuk dikalibrasi.");
+    showToast("Belum ada data sensor untuk dikalibrasi.", "error");
     return;
   }
 
@@ -504,9 +633,10 @@ async function setAlarmMode(mode) {
 
     selectedMode = mode;
     await fetchState();
+    showToast(`Mode alarm diubah ke ${mode}.`, "success");
   } catch (error) {
     console.error("ALARM CONTROL ERROR:", error);
-    alert("Gagal mengubah alarm. Periksa koneksi Node.js.");
+    showToast("Gagal mengubah mode alarm. Periksa koneksi Node.js.", "error");
   }
 }
 
@@ -531,12 +661,26 @@ document.addEventListener("DOMContentLoaded", () => {
     window.FlameguardRoom3D.init("room3d-container");
   }
 
-  // Sidebar active highlight
+  // Sidebar active highlight & mobile drawer
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.addEventListener("click", () => {
       document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
       item.classList.add("active");
+      setMobileDrawer(false);
     });
+  });
+
+  if ($("mobile-menu-btn")) {
+    $("mobile-menu-btn").addEventListener("click", () => setMobileDrawer(true));
+  }
+  if ($("sidebar-close-btn")) {
+    $("sidebar-close-btn").addEventListener("click", () => setMobileDrawer(false));
+  }
+  if ($("sidebar-backdrop")) {
+    $("sidebar-backdrop").addEventListener("click", () => setMobileDrawer(false));
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setMobileDrawer(false);
   });
 
   // Camera presets
@@ -559,13 +703,23 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if ($("btn-trigger-fire")) {
     $("btn-trigger-fire").addEventListener("click", () => {
-      setSimulatedAdc(420);
+      const fireAdc =
+        selectedLogic === "ABOVE"
+          ? Math.min(4095, Math.round(currentThreshold + (4095 - currentThreshold) * 0.7))
+          : currentThreshold > 600
+            ? 420
+            : Math.max(0, Math.round(currentThreshold * 0.3));
+      setSimulatedAdc(fireAdc);
       setSimulationMode(true);
     });
   }
   if ($("btn-extinguish")) {
     $("btn-extinguish").addEventListener("click", () => {
-      setSimulatedAdc(3550);
+      const safeAdc =
+        selectedLogic === "ABOVE"
+          ? Math.max(0, Math.round(currentThreshold * 0.35))
+          : Math.min(4095, Math.max(3550, Math.round(currentThreshold + (4095 - currentThreshold) * 0.7)));
+      setSimulatedAdc(safeAdc);
       setSimulationMode(true);
     });
   }
@@ -621,13 +775,41 @@ document.addEventListener("DOMContentLoaded", () => {
     $("calibrate-safe").addEventListener("click", calibrateSafeBaseline);
   }
 
-  // Alarm buttons
+  // Alarm buttons & sound toggle
   document.querySelectorAll(".mode-button").forEach((button) => {
     button.addEventListener("click", () => {
+      ensureAudioContext();
       setAlarmMode(button.dataset.mode);
     });
   });
 
+  if ($("btn-sound-toggle")) {
+    $("btn-sound-toggle").addEventListener("click", () => {
+      soundMuted = !soundMuted;
+      if (!soundMuted) {
+        ensureAudioContext();
+        if (currentLedOn) playAlarmPulse();
+      }
+      syncAlarmSound(currentLedOn);
+      showToast(soundMuted ? "Suara alarm dimute." : "Suara alarm diaktifkan.", "info");
+    });
+  }
+
+  const unlockAudio = () => {
+    const ctx = ensureAudioContext();
+    if (ctx && ctx.state === "running") {
+      if (currentLedOn && !soundMuted && !alarmBeepTimer) {
+        syncAlarmSound(true);
+      } else {
+        updateSoundUi();
+      }
+    }
+  };
+  document.addEventListener("pointerdown", unlockAudio, { passive: true });
+  document.addEventListener("keydown", unlockAudio, { passive: true });
+
+  updateSoundUi();
+  updateSimulationLabels(selectedLogic);
   updateClock();
   fetchState();
   setInterval(fetchState, 400);
